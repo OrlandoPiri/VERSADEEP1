@@ -15,7 +15,8 @@ vi.mock('$lib/server/db', () => ({
 
 describe('getPromotions', () => {
   it('returns empty list with no cursor', async () => {
-    const result = await getPromotions(null, {} as any);
+    // const result = await getPromotions(null, {} as any);
+    const result = await getPromotions();
     expect(result.items).toEqual([]);
     expect(result.nextCursor).toBeNull();
   });

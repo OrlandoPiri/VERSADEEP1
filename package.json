@@ -45,6 +45,7 @@
     "leaflet": "^1.9.4",
     "lucide-svelte": "^0.475.0",
     "pg": "^8.13.0",
+    "posthog-js": "^1.458.0",
     "tailwindcss": "^4.2.1",
     "valibot": "^1.2.0"
   }

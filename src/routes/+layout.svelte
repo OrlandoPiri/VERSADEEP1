@@ -1,6 +1,12 @@
 <script lang="ts">
   import '../styles/app.css';
   import { page } from '$app/state';
+  import posthog from 'posthog-js';
+import { onMount } from 'svelte';
+import {
+  PUBLIC_POSTHOG_KEY,
+  PUBLIC_POSTHOG_HOST
+} from '$env/static/public';
   import { getPromoStats } from './promotions.remote';
   import { authClient } from '$lib/auth-client';
   import { goto } from '$app/navigation';
@@ -11,6 +17,18 @@
 
   // ── Props ──────────────────────────────────────────────────────────────────
   let { data, children } = $props();
+
+  // ── PostHog Analytics ─────────────────────────────────
+onMount(() => {
+  posthog.init(PUBLIC_POSTHOG_KEY, {
+    api_host: PUBLIC_POSTHOG_HOST,
+    defaults: '2026-08-30',
+    autocapture: false,
+    capture_pageview: 'history_change',
+    capture_pageleave: true,
+    person_profiles: 'identified_only'
+  });
+});
 
   // ── Session ────────────────────────────────────────────────────────────────
   const user = $derived(page.data.user);
@@ -33,6 +51,7 @@
   // ── Logout ─────────────────────────────────────────────────────────────────
   async function handleLogout() {
     closeMenu();
+     posthog.reset();
     await authClient.signOut();
     window.location.href = '/login';
   }
@@ -98,7 +117,7 @@
 
         <!-- Mobile: greeting (truncated) -->
         {#if user?.id}
-          <span class="truncate max-w-[100px] text-xs text-gray-500 font-medium md:hidden">
+          <span class="truncate max-w-25 text-xs text-gray-500 font-medium md:hidden">
             Olá, {user.name || user.phoneNumber || user.email}
           </span>
           <!-- Desktop: full greeting -->
@@ -357,300 +376,3 @@
     scroll-behavior: smooth;
   }
 </style>
-
-
-<!-- 15APRIL26EFN<script lang="ts">
-  import '../styles/app.css';
-  import { page } from '$app/state';
-  import { logout } from './auth.remote';
-  import { getPromoStats } from './promotions.remote';
-  import { Megaphone, User, LogIn, LogOut, LayoutDashboard, ShoppingBag } from 'lucide-svelte';
-  import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
-    import { authClient } from '$lib/auth-client';
-
-
-  // Svelte 5 Props
-  let { data, children } = $props();
-
-  // 1. Reactive Session State
-  const user=$derived(page.data.user)
-  
-  // 2. Async Stats Resource
-  const stats = getPromoStats();
-
-  // 3. Handlers
-  async function handleLogout() {
-    await authClient.signOut();
-    // This clears the SvelteKit data cache and 
-    // forces the server to re-run +layout.server.ts
-    window.location.href = '/auth/login';
-    // goto(resolve("/auth/login"))
-  }
-</script>
-
-<div class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900">
-  
-  <div class="bg-orange-600 py-2 text-center text-[10px] font-bold uppercase tracking-widest text-white shadow-inner">
-    {#if stats.current}
-      <span class="inline-flex items-center gap-2">
-        <span class="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
-        {stats.current.totalActive} Promoções ativas em Moçambique agora
-      </span>
-    {:else}
-      <span>Explorar as melhores ofertas de Moçambique</span>
-    {/if}
-  </div>
-
-  <header class="sticky top-0 z-50 border-b border-gray-100 bg-white/80 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-      
-      <a href="/" class="flex items-center gap-2.5 transition-transform active:scale-95">
-        <div class="rounded-xl bg-orange-600 p-2 text-white shadow-lg shadow-orange-200">
-          <Megaphone size={22} strokeWidth={2.5} />
-        </div>
-        <span class="text-2xl font-black tracking-tighter text-gray-900">
-          VERSA<span class="text-orange-600">DEEP</span>
-        </span>
-      </a>
-
-      <nav class="hidden md:flex items-center gap-10 text-[13px] font-bold uppercase tracking-wider text-gray-500">
-        <a href="/" class="hover:text-orange-600 transition-colors">Promoções</a>
-        <a href="/merchant/dashboard" class="hover:text-orange-600 transition-colors">Lojas</a>
-        <a href="/merchant/promotions/new" class="hover:text-orange-600 transition-colors">+Criar Promoção</a>
-      </nav>
-
-      <div class="flex items-center gap-4">
-        {#if user?.id}
-        <p class="text-sm text-gray-700">Olá, {user.name ||user.phoneNumber||user.email}</p>
-                  <button 
-              onclick={handleLogout}
-              class="flex items-center gap-2 group p-2 font-bold text-gray-400 hover:text-red-600 transition-colors"
-            ><span>Sair</span>
-            </button>
-          <div class="hidden md:flex items-center gap-3">
-            <a href="/admin" class="flex items-center gap-2 rounded-full bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition-all shadow-md">
-              <LayoutDashboard size={14} />
-              <span>Painel</span>
-            </a>
-  
-    
-          </div>
-        {:else}
-          <div class="flex items-center gap-2">
-            <a href="/auth/login" class="px-4 py-2 text-sm font-bold text-gray-600 hover:text-orange-600">Entrar</a>
-            <a href="/auth/signup" class="rounded-full bg-orange-100 px-6 py-2.5 text-sm font-bold text-orange-600 hover:bg-orange-600 hover:text-white transition-all">
-              Registar
-            </a>
-          </div>
-        {/if}
-      </div>
-    </div>
-  </header>
-
-  <main class="grow">
-    {@render children()}
-  </main>
-
-  <footer class="border-t border-gray-100 bg-white py-12">
-    <div class="mx-auto max-w-7xl px-6 flex flex-col md:flex-row justify-between items-center gap-6">
-      <div class="flex flex-col items-center md:items-start gap-2">
-         <span class="text-lg font-black tracking-tighter">VERSA<span class="text-orange-600">DEEP</span></span>
-         <p class="text-xs text-gray-400 font-medium">© 2026 Feito com ❤️ em Moçambique.</p>
-      </div>
-      <div class="flex gap-8 text-[11px] font-bold uppercase tracking-widest text-gray-400">
-        <a href="/pages/about" class="hover:text-orange-600">Sobre Nós</a>
-        <a href="/pages/terms" class="hover:text-orange-600">Termos</a>
-        <a href="/pages/privacy" class="hover:text-orange-600">Privacidade</a>
-        <a href="/pages/contact" class="hover:text-orange-600">Suporte</a>
-      </div>
-    </div>
-  </footer>
-</div>
-
-<style>
-  /* Ensuring smooth transitions across the whole layout */
-  :global(body) {
-    -webkit-font-smoothing: antialiased;
-    scroll-behavior: smooth;
-  }
-</style> -->
-
-
-<!-- <script lang="ts">
-  import '../styles/app.css';
-  import { page } from '$app/state';
-  import { logout } from './auth.remote';
-  import { getPromoStats } from './promotions.remote';
-  import { Megaphone, User, LogIn, LogOut, LayoutDashboard, MapPin } from 'lucide-svelte';
-
-  // Svelte 5 props
-  let { children, data } = $props();
-
-  // Initialize the Remote Resource for stats
-  const stats = getPromoStats();
-
-  // Reactive user state from page data
-  const user = $derived(page.data.user);
-
-  async function handleLogout() {
-    await logout();
-    window.location.href = '/auth/login';
-  }
-</script>
-
-<div class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900">
-  <div class="bg-orange-600 py-2 text-center text-[10px] font-bold uppercase tracking-widest text-white shadow-sm">
-    {#if stats.ready && stats.current}
-      <span class="animate-pulse mr-2">●</span>
-      {stats.current.totalActive} Promoções ativas em Moçambique
-    {:else if stats.error}
-      Descubra as Melhores Ofertas em Moçambique
-    {:else}
-      Sincronizando ofertas...
-    {/if}
-  </div>
-
-  <header class="sticky top-0 z-50 border-b border-gray-100 bg-white/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-      <a href="/" class="flex items-center gap-2 group">
-        <div class="rounded-xl bg-orange-600 p-2 text-white transition-transform group-hover:scale-110">
-          <Megaphone size={20} />
-        </div>
-        <span class="text-2xl font-black tracking-tighter text-gray-900">
-          VERSA<span class="text-orange-600">DEEP</span>
-        </span>
-      </a>
-
-      <nav class="hidden md:flex items-center gap-8 text-sm font-bold text-gray-500">
-        <a href="/promotions" class="hover:text-orange-600 transition-colors">Explorar</a>
-        <a href="/merchants" class="hover:text-orange-600 transition-colors">Parceiros</a>
-        <a href="/pages/about" class="hover:text-orange-600 transition-colors">Sobre Nós</a>
-      </nav>
-
-      <div class="flex items-center gap-3">
-        {#if user}
-          <div class="flex items-center gap-2">
-            <a href="/dashboard" class="flex items-center gap-2 rounded-xl bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-all border border-transparent hover:border-orange-100">
-              <LayoutDashboard size={16} />
-              <span class="hidden sm:inline">Painel</span>
-            </a>
-            <button 
-              onclick={handleLogout}
-              class="p-2 text-gray-400 hover:text-red-600 transition-colors"
-              title="Sair"
-            >
-              <LogOut size={20} />
-            </button>
-          </div>
-        {:else}
-          <div class="flex items-center gap-2">
-            <a href="/auth/login" class="flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-orange-600 px-3 py-2">
-              Entrar
-            </a>
-            <a href="/auth/signup" class="btn-primary text-sm px-5 py-2 rounded-xl shadow-lg shadow-orange-100">
-              Registar
-            </a>
-          </div>
-        {/if}
-      </div>
-    </div>
-  </header>
-
-  <main class="flex-grow">
-    {@render children()}
-  </main>
-
-  <footer class="mt-auto border-t border-gray-100 bg-white py-16">
-    <div class="mx-auto max-w-7xl px-6">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-        <div class="col-span-1 md:col-span-2">
-          <span class="text-xl font-black tracking-tighter text-gray-900">
-            VERSA<span class="text-orange-600">DEEP</span>
-          </span>
-          <p class="mt-4 text-gray-500 text-sm leading-relaxed max-w-sm">
-            A maior plataforma de promoções e ofertas em tempo real de Moçambique. 
-            Conectamos consumidores às melhores oportunidades de poupança.
-          </p>
-        </div>
-        
-        <div>
-          <h4 class="font-bold text-gray-900 mb-4 text-sm uppercase tracking-widest">Plataforma</h4>
-          <ul class="space-y-2 text-sm text-gray-500">
-            <li><a href="/promotions" class="hover:text-orange-600">Ver Ofertas</a></li>
-            <li><a href="/signup" class="hover:text-orange-600">Criar Conta</a></li>
-            <li><a href="/merchants/register" class="hover:text-orange-600">Ser Parceiro</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="font-bold text-gray-900 mb-4 text-sm uppercase tracking-widest">Contacto</h4>
-          <ul class="space-y-2 text-sm text-gray-500">
-            <li class="flex items-center gap-2"><MapPin size={14} /> Maputo, MZ</li>
-            <li>suporte@versadeep.co.mz</li>
-          </ul>
-        </div>
-      </div>
-      
-      <div class="pt-8 border-t border-gray-50 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-xs text-gray-400 font-medium">
-          © {new Date().getFullYear()} VERSADEEP. Todos os direitos reservados.
-        </p>
-        <div class="flex gap-6 text-xs font-bold text-gray-400 uppercase tracking-tighter">
-          <a href="/terms" class="hover:text-gray-600">Termos</a>
-          <a href="/privacy" class="hover:text-gray-600">Privacidade</a>
-        </div>
-      </div>
-    </div>
-  </footer>
-</div>
-
-<style>
-  /* Use your root CSS variables for consistency */
-  :global(.btn-primary) {
-    background-color: var(--primary, #ea580c);
-    color: white;
-    font-weight: 700;
-    transition: all 0.2s;
-  }
-  :global(.btn-primary:hover) {
-    filter: brightness(1.1);
-    transform: translateY(-1px);
-  }
-</style> -->
-
-
- <!-- <script lang="ts">
-  import { page } from '$app/state';
-  import '../styles/app.css';
-   // Destructure children from props (Svelte 5 way)
-    let { children } = $props();
-    // Use $derived for reactive values based on the page state
-    // This replaces the old '$' store subscriptions
-    const user = $derived(page.data.user);
-    const path = $derived(page.url.pathname);
-</script>
-
-<nav class="glass-card fixed top-0 left-0 right-0 z-50 px-6 py-3 flex justify-between items-center" style="border-radius: 0;">
-  <a href="/" class="text-2xl font-bold" style="color: var(--primary)">Versa</a>
-
-  <div class="flex items-center space-x-4">
-    {#if user}
-      <span class="text-sm text-gray-700">Welcome, {user.name}||{user.phoneNumber}</span>
-      <a href="/logout" class="btn-primary">Sair</a>
-    {:else}
-      <a href="/login" class="btn-primary">Entrar</a>
-      <a href="/signup" class="btn-secondary" style="color: var(--secondary);">Registar</a>
-    {/if}
-  </div>
-</nav>
-
-<main class="pt-20 px-4 max-w-7xl mx-auto">
-  {@render children()}
-</main>   -->
-
-
-
-
-
-

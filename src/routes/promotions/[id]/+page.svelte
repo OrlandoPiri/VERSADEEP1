@@ -1,4 +1,6 @@
 <script lang="ts">
+import posthog from 'posthog-js';
+import {onMount} from 'svelte';
   import { MapPin, Phone, Mail, CreditCard, Smartphone, Landmark, Clock, ChevronLeft, ChevronRight, Pencil } from 'lucide-svelte';
   import type { PageData } from './$types';
   import MapPreview from '$lib/components/MapPreview2.svelte';
@@ -9,6 +11,13 @@ import LikeButton from '$lib/components/LikeButton.svelte';
 
   let { data }: { data: PageData } = $props();
   const promotion = $derived(data.promotion);
+onMount(() => {
+  posthog.capture('promotion_viewed', {
+    promotion_id: promotion.id,
+    promotion_title: promotion.title,
+    business_id: promotion.businessId
+  });
+});
   const canEdit   = $derived(data.canEdit);   // ← from +page.server.ts, no client guessing
   const images    = $derived(promotion.imageUrls?.filter(Boolean) ?? []);
 

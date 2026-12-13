@@ -1,5 +1,5 @@
 <script lang="ts">
-  
+import posthog from 'posthog-js';  
     import { MapPin } from 'lucide-svelte';
   import LikeButton from '$lib/components/LikeButton.svelte';
   import { cardImage, placeholderImage, logoImage } from '$lib/utils/cloudinary';
@@ -53,7 +53,18 @@
   class="glass-card flex flex-col overflow-hidden transition-transform hover:-translate-y-1 "
   style="height: 495px;"
 >
-  <a href={detailUrl} class="flex flex-col h-full pb-2" aria-label={promo.title}>
+   <a
+  href={detailUrl}
+  class="flex flex-col h-full pb-2"
+  aria-label={promo.title}
+  onclick={() => {
+    posthog.capture('promotion_clicked', {
+      promotion_id: promo.id,
+      promotion_title: promo.title
+    });
+  }}
+>
+
 
     <!-- ── Image region (~80%) ────────────────────────────────────────────── -->
     <div class="relative overflow-hidden bg-gray-900" style="flex: 0 0 80%;">

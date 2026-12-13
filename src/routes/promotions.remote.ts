@@ -85,22 +85,7 @@ const searchSchema = v.object({
   offset: v.optional(v.number())
 });
 
-// --- SHARED HELPERS added in the night 27to28/July/26---
- 
-/**
- * Numeric ID coming from a <form> submission.
- *
- * FormData always serializes values as strings — even a hidden
- * <input value={someNumber}> arrives server-side as "42", never 42.
- * v.number() does NOT coerce, it only checks typeof === 'number', so it
- * rejects that string outright and validation fails *before* the form
- * handler ever runs. Any `form()` (not `query()`) that needs an id must
- * use this instead of a bare v.number().
- *
- * query()/query.batch() are unaffected — those are called directly from
- * code with real JS values (e.g. getPromotionById(42)), not parsed from
- * FormData, so v.number() there is correct as-is.
- */
+
 const numericId = (message = 'ID inválido') =>
   v.pipe(v.string(), v.nonEmpty(message), v.transform(Number), v.finite(message));
 
@@ -136,12 +121,7 @@ export const getPromoStats = prerender(async () => {
   };
 });
 
-// Shared column selection — keeps getPromotions and searchPromotions in sync
-//
-// NOTE: `category` was previously missing from this list entirely, which
-// meant p.category was always undefined client-side regardless of what was
-// stored in the DB — the Edit page had no way to even know a promotion's
-// current category, let alone preserve it. Added below.
+
 const promotionColumns = {
   id: promotions.id,
   merchantId: promotions.merchantId,
@@ -226,24 +206,7 @@ export const getPromotions = query(v.optional(cursorSchema), async (cursor) => {
   };
 });
 
-/**
- * searchPromotions — text search + filters + location-aware smart sort.
- *
- * Text search: ILIKE across title, description, merchant name, location.address.
- * All conditions are composed dynamically — add more filters without restructuring.
- *
- * Smart sort priority:
- *   1. city match (user's selected city floats to top, others still visible)
- *   2. featured
- *   3. sponsored
- *   4. discountPercentage DESC
- *   5. createdAt DESC
- *
- * Tags: @> (jsonb containment) via GIN index. All supplied tags must match (AND).
- *
- * Future upgrade path: replace the ILIKE or() block with a tsvector column
- * + to_tsquery — the rest of the query stays identical.
- */
+
 export const searchPromotions = query(searchSchema, async (input) => {
   const {
     query: q,
@@ -432,7 +395,7 @@ export const createBusiness = command(
     if (!user) {
       error(401, 'Não autenticado');
     }
-
+let merchantCreated = false;
     let [merchant] = await db
       .select()
       .from(merchants)
@@ -452,6 +415,9 @@ export const createBusiness = command(
         .returning();
 
       merchant = createdMerchant;
+      // Merchant account created successfully
+      // Analytics will be captured client-side after this command succeeds.
+      merchantCreated=true
     }
 
     const [business] = await db
@@ -467,7 +433,7 @@ export const createBusiness = command(
       })
       .returning();
 
-    return business;
+    return {...business, merchantCreated};
   }
 );
 

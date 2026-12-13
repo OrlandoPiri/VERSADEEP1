@@ -1,4 +1,5 @@
 <script lang="ts">
+import posthog from 'posthog-js';
   /**
    * MerchantPromotionForm.svelte
    *
@@ -189,6 +190,11 @@ async function loadBusinesses() {
       name: businessName,
       logoUrl: businessLogoUrl
     });
+if (created.merchantCreated) {
+  posthog.capture('merchant_created', {
+    business_name: businessName
+  });
+}
 
     await loadBusinesses();
 
@@ -278,11 +284,17 @@ async function loadBusinesses() {
         <form
       {...createPromotion.enhance(async ({ submit }) => {
         try {
-          await submit();
-          if (!createPromotion.result) {
-            showToast('Erro ao publicar promoção.', 'error');
-            return;
-          }
+         await submit();
+if (!createPromotion.result) {
+  showToast('Erro ao publicar promoção.', 'error');
+  return;
+}
+
+posthog.capture('promotion_created', {
+  promotion_id: createPromotion.result.id,
+  promotion_title: createPromotion.result.title,
+  business_id: createPromotion.result.businessId
+});
           const role = page.data.user?.role;
           if (role === 'merchant' || role === 'admin') {
             showToast('Promoção publicada!');
